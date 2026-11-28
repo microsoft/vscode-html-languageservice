@@ -73,6 +73,15 @@ suite('HTML Symbols', () => {
 		testDocumentSymbolsFor(content, expected2);
 	});
 
+	test('Empty and whitespace-padded classes', function () {
+		const content = '<div class=" foo  bar "></div><div id="x" class=""></div>';
+
+		testSymbolInformationsFor(content, [
+			{ name: 'div.foo.bar', kind: SymbolKind.Field, containerName: '', location: Location.create(TEST_URI, Range.create(0, 0, 0, 30)) },
+			{ name: 'div#x', kind: SymbolKind.Field, containerName: '', location: Location.create(TEST_URI, Range.create(0, 30, 0, 57)) },
+		]);
+	});
+
 	test('Self closing', function () {
 		const content = '<html><br id="Foo"><br id=Bar></html>';
 
