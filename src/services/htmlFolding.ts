@@ -28,9 +28,7 @@ export class HTMLFolding {
 
 		const setNestingLevel = (index: number, level: number) => {
 			nestingLevels[index] = level;
-			if (level < 30) {
-				nestingLevelCounts[level] = (nestingLevelCounts[level] || 0) + 1;
-			}
+			nestingLevelCounts[level] = (nestingLevelCounts[level] || 0) + 1;
 		};
 
 		// compute nesting levels and sanitize
