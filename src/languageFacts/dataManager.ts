@@ -10,20 +10,33 @@ import * as arrays from '../utils/arrays.js';
 
 export class HTMLDataManager {
 	private dataProviders: IHTMLDataProvider[] = [];
+	private defaultDataProvider?: HTMLDataProvider;
 
 	constructor(options: { useDefaultDataProvider?: boolean, customDataProviders?: IHTMLDataProvider[] }) {
 		this.setDataProviders(options.useDefaultDataProvider !== false, options.customDataProviders || []);
 	}
 	setDataProviders(builtIn: boolean, providers: IHTMLDataProvider[]) {
-		this.dataProviders = [];
-		if (builtIn) {
-			this.dataProviders.push(new HTMLDataProvider('html5', htmlData));
-		}
-		this.dataProviders.push(...providers);
+		this.defaultDataProvider = builtIn ? new HTMLDataProvider('html5', htmlData) : undefined;
+		this.dataProviders = this.defaultDataProvider ? [this.defaultDataProvider, ...providers] : [...providers];
 	}
 
 	getDataProviders() {
 		return this.dataProviders;
+	}
+
+	getCustomTagAttributeNames(tagName: string, providers: IHTMLDataProvider[]) {
+		const names = new Set<string>();
+		tagName = tagName.toLowerCase();
+		for (const provider of providers) {
+			if (provider === this.defaultDataProvider) {
+				continue;
+			}
+			const tag = provider instanceof HTMLDataProvider
+				? provider.getTag(tagName)
+				: provider.provideTags().find(tag => tag.name.toLowerCase() === tagName);
+			tag?.attributes?.forEach(attribute => names.add(attribute.name.toLowerCase()));
+		}
+		return names;
 	}
 
 	isVoidElement(e: string, voidElements: string[]) {

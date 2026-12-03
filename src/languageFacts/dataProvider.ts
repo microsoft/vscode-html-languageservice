@@ -154,13 +154,17 @@ export class HTMLDataProvider implements IHTMLDataProvider {
 		return this._tags;
 	}
 
+	getTag(tag: string): ITagData | undefined {
+		return this._tagMap[tag.toLowerCase()];
+	}
+
 	provideAttributes(tag: string) {
 		const attributes: IAttributeData[] = [];
 		const processAttribute = (a: IAttributeData) => {
 			attributes.push(a);
 		};
 
-		const tagEntry = this._tagMap[tag.toLowerCase()];
+		const tagEntry = this.getTag(tag);
 		if (tagEntry) {
 			tagEntry.attributes.forEach(processAttribute);
 		}
@@ -194,7 +198,7 @@ export class HTMLDataProvider implements IHTMLDataProvider {
 			});
 		};
 
-		const tagEntry = this._tagMap[tag.toLowerCase()];
+		const tagEntry = this.getTag(tag);
 		if (tagEntry) {
 			processAttributes(tagEntry.attributes);
 		}
