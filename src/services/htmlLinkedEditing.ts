@@ -16,7 +16,7 @@ export function findLinkedEditingRanges(
 
   const tagLength = node.tag ? node.tag.length : 0;
 
-  if (!node.endTagStart) {
+  if (node.startTagEnd === undefined || node.endTagStart === undefined) {
     return null;
   }
 
