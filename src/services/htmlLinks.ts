@@ -44,7 +44,7 @@ function getWorkspaceUrl(documentUri: string, tokenContent: string, documentCont
 		}
 		return undefined;
 	}
-	if (/^\#/i.test(tokenContent)) {
+	if (!base && /^\#/i.test(tokenContent)) {
 		return documentUri + tokenContent;
 	}
 	if (/^\/\//i.test(tokenContent)) {

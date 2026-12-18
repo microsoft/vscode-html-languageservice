@@ -99,4 +99,41 @@ suite('HTML Link Detection', () => {
 		testLinkDetection('<body><h1 id="title"></h1><a href="#body"</a></body>', [{ offset: 35, length: 5, target: 'file:///test/data/abc/test.html' }]);
 	});
 
+	for (const base of ['https://example.com/docs/', 'https://example.com/docs/page.html?view=full#old']) {
+		for (const withLocalId of [false, true]) {
+			test(`Fragment uses external base ${base}, local ID: ${withLocalId}`, () => {
+				const href = '#title';
+				const value = `<base href="${base}">${withLocalId ? '<h1 id="title"></h1>' : ''}<a href="${href}">link</a>`;
+				testLinkDetection(value, [{ offset: value.indexOf(href), length: href.length, target: new URL(href, base).href }]);
+			});
+		}
+	}
+
+	for (const base of ['docs/', 'other.html']) {
+		test(`Fragment uses relative file base ${base}`, () => {
+			const href = '#title';
+			const value = `<base href="${base}"><h1 id="title"></h1><a href="${href}">link</a>`;
+			testLinkDetection(value, [{ offset: value.indexOf(href), length: href.length, target: `file:///test/data/abc/${base}` }]);
+		});
+	}
+
+	for (const base of ['test.html', 'test.html#old', 'file:///test/data/abc/test.html']) {
+		for (const withLocalId of [false, true]) {
+			test(`Fragment keeps local navigation with same-document base ${base}, local ID: ${withLocalId}`, () => {
+				const href = '#title';
+				const value = `<base href="${base}">${withLocalId ? '<h1 id="title"></h1>' : ''}<a href="${href}">link</a>`;
+				const target = 'file:///test/data/abc/test.html' + (withLocalId ? `#1,${value.indexOf('"title"') + 1}` : '');
+				testLinkDetection(value, [{ offset: value.indexOf(href), length: href.length, target }]);
+			});
+		}
+	}
+
+	for (const baseTag of ['', '<base href="">', '<base target="_blank">']) {
+		test(`Fragment keeps local navigation without a base href: ${baseTag}`, () => {
+			const href = '#title';
+			const value = `${baseTag}<h1 id="title"></h1><a href="${href}">link</a>`;
+			testLinkDetection(value, [{ offset: value.indexOf(href), length: href.length, target: `file:///test/data/abc/test.html#1,${value.indexOf('"title"') + 1}` }]);
+		});
+	}
+
 });
