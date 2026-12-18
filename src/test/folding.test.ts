@@ -153,6 +153,41 @@ suite('HTML Folding', () => {
 		assertRanges(input, [r(0, 3, 'region')]);
 	});
 
+	for (const { depth, limit } of [
+		{ depth: 35, limit: 29 },
+		{ depth: 35, limit: 30 },
+		{ depth: 35, limit: 31 },
+		{ depth: 35, limit: 34 },
+		{ depth: 35, limit: 35 },
+		{ depth: 35, limit: 36 },
+		{ depth: 100, limit: 99 },
+	]) {
+		test(`Limit ${depth} nested folding ranges to ${limit}`, () => {
+			const input = [
+				...Array<string>(depth).fill('<div>'),
+				'text',
+				...Array<string>(depth).fill('</div>')
+			];
+			const expected = Array.from({ length: Math.min(depth, limit) }, (_, level) => r(level, 2 * depth - level - 1));
+			assertRanges(input, expected, undefined, limit);
+		});
+	}
+
+	test('Prioritize shallow siblings when limiting deeply nested ranges', () => {
+		const depth = 35;
+		const input = [
+			...Array<string>(depth).fill('<div>'),
+			'text',
+			...Array<string>(depth).fill('</div>'),
+			'<section>',
+			'text',
+			'</section>'
+		];
+		const expected = Array.from({ length: 30 }, (_, level) => r(level, 2 * depth - level - 1));
+		expected.push(r(2 * depth + 1, 2 * depth + 2));
+		assertRanges(input, expected, undefined, 31);
+	});
+
 	test('Test limit', () => {
 		const input = [
 			/* 0*/'<div>',
