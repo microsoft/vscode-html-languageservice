@@ -4,7 +4,8 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { suite, test } from 'node:test';
-import { getLanguageService, ITagData, IAttributeData, newHTMLDataProvider } from '../htmlLanguageService.js';
+import * as assert from 'node:assert';
+import { getDefaultHTMLDataProvider, getLanguageService, ITagData, IAttributeData, newHTMLDataProvider, TextDocument } from '../htmlLanguageService.js';
 
 import { testCompletionFor } from './completionUtil.js';
 import { assertHover2 } from './hoverUtil.js';
@@ -170,6 +171,58 @@ suite('HTML Custom Tag Provider', () => {
 				}
 			]
 		}, undefined, languageOptions);
+	});
+
+	test('Completions prioritize custom attributes declared on the current tag', () => {
+		const custom = newHTMLDataProvider('components', {
+			version: 1.1,
+			tags: [{ name: 'x-stepper', attributes: [{ name: 'value' }, { name: 'size' }] }],
+			globalAttributes: [{ name: 'acme-global' }]
+		});
+		const dynamic = {
+			getId: () => 'dynamic',
+			isApplicable: () => true,
+			provideTags: () => [{ name: 'X-Stepper', attributes: [{ name: 'TICKS' }] }],
+			provideAttributes: () => [{ name: 'ticks' }],
+			provideValues: () => []
+		};
+		const ls = getLanguageService({ customDataProviders: [custom, dynamic] });
+		const doc = TextDocument.create('test://test/index.html', 'html', 0, '<X-Stepper >');
+		const position = doc.positionAt(doc.getText().indexOf('>'));
+		const htmlDoc = ls.parseHTMLDocument(doc);
+		const list = ls.doComplete(doc, position, htmlDoc);
+		const labels = list.items.sort((a, b) => (a.sortText ?? a.label).localeCompare(b.sortText ?? b.label)).map(item => item.label);
+		assert.deepStrictEqual(labels.slice(0, 3), ['size', 'ticks', 'value']);
+		assert.ok(labels.includes('acme-global'));
+		assert.ok(labels.includes('class'));
+
+		const disabled = ls.doComplete(doc, position, htmlDoc, { components: false, dynamic: false });
+		assert.ok(disabled.items.every(item => item.sortText === undefined));
+		assert.ok(!disabled.items.some(item => item.label === 'size'));
+	});
+
+	test('Explicit default data does not promote built-in attributes', () => {
+		const ls = getLanguageService();
+		const doc = TextDocument.create('test://test/index.html', 'html', 0, '<input >');
+		const position = doc.positionAt(doc.getText().indexOf('>'));
+		const htmlDoc = ls.parseHTMLDocument(doc);
+		const complete = () => ls.doComplete(doc, position, htmlDoc).items;
+
+		const builtIn = getDefaultHTMLDataProvider();
+		const original = complete().map(item => item.label);
+		ls.setDataProviders(false, [builtIn]);
+		const stock = complete();
+		assert.deepStrictEqual(stock.map(item => item.label), original);
+		assert.ok(stock.every(item => item.sortText === undefined));
+
+		const custom = newHTMLDataProvider(builtIn.getId(), {
+			version: 1.1,
+			tags: [{ name: 'input', attributes: [{ name: 'zoom' }] }]
+		});
+		ls.setDataProviders(false, [builtIn, custom]);
+		const items = complete();
+		const labels = items.sort((a, b) => (a.sortText ?? a.label).localeCompare(b.sortText ?? b.label)).map(item => item.label);
+		assert.deepStrictEqual(labels.slice(0, 3), ['zoom', 'accept', 'accesskey']);
 	});
 
 	test('Hover', () => {

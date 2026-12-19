@@ -15,15 +15,26 @@ export class HTMLDataManager {
 		this.setDataProviders(options.useDefaultDataProvider !== false, options.customDataProviders || []);
 	}
 	setDataProviders(builtIn: boolean, providers: IHTMLDataProvider[]) {
-		this.dataProviders = [];
-		if (builtIn) {
-			this.dataProviders.push(new HTMLDataProvider('html5', htmlData));
-		}
-		this.dataProviders.push(...providers);
+		this.dataProviders = builtIn ? [new HTMLDataProvider('html5', htmlData), ...providers] : [...providers];
 	}
 
 	getDataProviders() {
 		return this.dataProviders;
+	}
+
+	getCustomTagAttributeNames(tagName: string, providers: IHTMLDataProvider[]) {
+		const names = new Set<string>();
+		tagName = tagName.toLowerCase();
+		for (const provider of providers) {
+			if (provider instanceof HTMLDataProvider && provider.isDefault) {
+				continue;
+			}
+			const tag = provider instanceof HTMLDataProvider
+				? provider.getTag(tagName)
+				: provider.provideTags().find(tag => tag.name.toLowerCase() === tagName);
+			tag?.attributes?.forEach(attribute => names.add(attribute.name.toLowerCase()));
+		}
+		return names;
 	}
 
 	isVoidElement(e: string, voidElements: string[]) {
