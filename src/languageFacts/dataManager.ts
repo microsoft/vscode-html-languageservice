@@ -10,14 +10,12 @@ import * as arrays from '../utils/arrays.js';
 
 export class HTMLDataManager {
 	private dataProviders: IHTMLDataProvider[] = [];
-	private defaultDataProvider?: HTMLDataProvider;
 
 	constructor(options: { useDefaultDataProvider?: boolean, customDataProviders?: IHTMLDataProvider[] }) {
 		this.setDataProviders(options.useDefaultDataProvider !== false, options.customDataProviders || []);
 	}
 	setDataProviders(builtIn: boolean, providers: IHTMLDataProvider[]) {
-		this.defaultDataProvider = builtIn ? new HTMLDataProvider('html5', htmlData) : undefined;
-		this.dataProviders = this.defaultDataProvider ? [this.defaultDataProvider, ...providers] : [...providers];
+		this.dataProviders = builtIn ? [new HTMLDataProvider('html5', htmlData), ...providers] : [...providers];
 	}
 
 	getDataProviders() {
@@ -28,7 +26,7 @@ export class HTMLDataManager {
 		const names = new Set<string>();
 		tagName = tagName.toLowerCase();
 		for (const provider of providers) {
-			if (provider === this.defaultDataProvider) {
+			if (provider instanceof HTMLDataProvider && provider.isDefault) {
 				continue;
 			}
 			const tag = provider instanceof HTMLDataProvider

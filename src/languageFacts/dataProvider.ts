@@ -4,6 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import { ITagData, IAttributeData, IValueData, IHTMLDataProvider, HTMLDataV1, MarkupContent, BaselineStatus } from '../htmlLanguageTypes.js';
+import { htmlData } from './data/webCustomData.js';
 import { normalizeMarkupContent } from '../utils/markup.js';
 
 export const BaselineImages = {
@@ -121,6 +122,7 @@ export class HTMLDataProvider implements IHTMLDataProvider {
 		return true;
 	}
 
+	readonly isDefault: boolean;
 	private _tags: ITagData[] = [];
 	private _tagMap: { [t: string]: ITagData } = {};
 	private _globalAttributes: IAttributeData[];
@@ -132,6 +134,7 @@ export class HTMLDataProvider implements IHTMLDataProvider {
 	 * use the latest implementation for unversioned data
 	 */
 	constructor(private readonly id: string, customData: HTMLDataV1) {
+		this.isDefault = customData === htmlData;
 		this._tags = customData.tags || [];
 		this._globalAttributes = customData.globalAttributes || [];
 
