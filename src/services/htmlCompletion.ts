@@ -63,7 +63,8 @@ export class HTMLCompletion {
 			items: []
 		};
 		const completionParticipants = this.completionParticipants;
-		const dataProviders = this.dataManager.getDataProviders().filter(p => p.isApplicable(document.languageId) && (!settings || settings[p.getId()] !== false));
+		const dataManager = this.dataManager;
+		const dataProviders = dataManager.getDataProviders().filter(p => p.isApplicable(document.languageId) && (!settings || settings[p.getId()] !== false));
 		const doesSupportMarkdown = this.doesSupportMarkdown();
 
 		const text = document.getText();
@@ -253,6 +254,13 @@ export class HTMLCompletion {
 				});
 			});
 			collectDataAttributesSuggestions(range, seenAttributes);
+
+			const customAttributes = dataManager.getCustomTagAttributeNames(currentTag, dataProviders);
+			if (customAttributes.size) {
+				for (const item of result.items) {
+					item.sortText = (customAttributes.has(item.label.toLowerCase()) ? '0_' : '1_') + item.label;
+				}
+			}
 			return result;
 		}
 
