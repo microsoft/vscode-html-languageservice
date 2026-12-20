@@ -71,7 +71,7 @@ function nodeToName(node: Node): string {
 		}
 
 		if (classes) {
-			name += classes.replace(/[\"\']/g, '').split(/\s+/).map(className => `.${className}`).join('');
+			name += classes.replace(/[\"\']/g, '').split(/\s+/).filter(className => className.length > 0).map(className => `.${className}`).join('');
 		}
 	}
 
