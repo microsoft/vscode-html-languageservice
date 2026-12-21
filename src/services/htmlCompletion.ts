@@ -54,6 +54,7 @@ export class HTMLCompletion {
 
 	doComplete(document: TextDocument, position: Position, htmlDocument: HTMLDocument, settings?: CompletionConfiguration): CompletionList {
 		const result = this._doComplete(document, position, htmlDocument, settings);
+		this.setLiteralEditFormat(result);
 		return this.convertCompletionList(result);
 	}
 
@@ -590,6 +591,12 @@ export class HTMLCompletion {
 		return null;
 	}
 
+	private setLiteralEditFormat(result: CompletionList): void {
+		if (this.lsOptions.clientCapabilities?.textDocument?.completion?.completionItem?.snippetSupport === false) {
+			result.items.forEach(setPlainTextIfLiteral);
+		}
+	}
+
 	private convertCompletionList(list: CompletionList) {
 		if (!this.doesSupportMarkdown()) {
 			list.items.forEach(item => {
@@ -649,4 +656,14 @@ function getWordEnd(s: string, offset: number, limit: number): number {
 		offset++;
 	}
 	return offset;
+}
+
+function setPlainTextIfLiteral(item: CompletionItem): void {
+	if (item.insertTextFormat !== InsertTextFormat.Snippet || !item.textEdit) {
+		return;
+	}
+	// A dollar may start a placeholder or variable. A backslash may escape snippet syntax.
+	if (!/[$\\]/.test(item.textEdit.newText)) {
+		item.insertTextFormat = InsertTextFormat.PlainText;
+	}
 }
