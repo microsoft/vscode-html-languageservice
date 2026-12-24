@@ -26,7 +26,9 @@ function validateRef(url: string, languageId: string): boolean {
 	if (languageId === 'handlebars' && /{{|}}/.test(url)) {
 		return false;
 	}
-	return /\b(w[\w\d+.-]*:\/\/)?[^\s()<>]+(?:\([\w\d]+\)|([^[:punct:]\s]|\/?))/.test(url);
+	// JavaScript word boundaries only recognize ASCII word characters.
+	// A link path or fragment can also start with a non-ASCII character.
+	return /(?:\b|(?=[^\x00-\x7F]))(w[\w\d+.-]*:\/\/)?[^\s()<>]+(?:\([\w\d]+\)|([^[:punct:]\s]|\/?))/.test(url);
 }
 
 function getWorkspaceUrl(documentUri: string, tokenContent: string, documentContext: DocumentContext, base: string | undefined): string | undefined {
