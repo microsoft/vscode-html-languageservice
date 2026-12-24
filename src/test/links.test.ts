@@ -93,6 +93,24 @@ suite('HTML Link Detection', () => {
 		testLinkDetection('<a href="jobs.html?f=bar">link</a>', [{ offset: 9, length: 15, target: 'file:///test/data/abc/jobs.html' }]);
 	});
 
+	test('Unicode-only link paths and fragments', () => {
+		const ls = htmlLanguageService.getLanguageService();
+		for (const id of ['概要', 'नमस्ते', '概要2', '😀', 'intro']) {
+			const document = TextDocument.create('file:///index.html', 'html', 0, `<a href="#${id}">Go</a>\n<h2 id="${id}">Title</h2>`);
+			const links = ls.findDocumentLinks(document, getDocumentContext());
+			assert.deepStrictEqual(links.map(link => link.target), ['file:///index.html#2,8'], id);
+			assert.strictEqual(document.getText(links[0].range), `#${id}`);
+		}
+
+		testLinkCreation('file:///index.html', '/概要', 'file:///概要');
+		testLinkCreation('file:///index.html', 'नमस्ते', 'file:///नमस्ते');
+		testLinkCreation('file:///index.html', '', null);
+		testLinkCreation('file:///index.html', '\u3000', null);
+		testLinkCreation('file:///index.html', '%', null);
+		testLinkCreation('file:///index.html', 'javascript:概要', null);
+		testLinkCreation('file:///index.hbs', '{{概要}}', null);
+	});
+
 	test('Local targets', () => {
 		testLinkDetection('<body><h1 id="title"></h1><a href="#title"</a></body>', [{ offset: 35, length: 6, target: 'file:///test/data/abc/test.html#1,14' }]);
 		testLinkDetection('<body><h1 id="title"></h1><a href="file:///test/data/abc/test.html#title"</a></body>', [{ offset: 35, length: 37, target: 'file:///test/data/abc/test.html#1,14' }]);
