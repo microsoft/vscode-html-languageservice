@@ -477,6 +477,24 @@ suite('HTML Completion', () => {
 		testTagCompletion('<div><br></|>', 'div');
 	});
 
+	test('Textarea end tag and character entity completions', () => {
+		testTagCompletion('<textarea></|', 'textarea>');
+		testTagCompletion('<textarea>text</|>', 'textarea');
+		testTagCompletion('<textarea><b>|', null);
+		testCompletionFor('<textarea><|', {
+			items: [{ label: '/textarea', resultText: '<textarea></textarea>' }, { label: 'div', notAvailable: true }]
+		});
+		testCompletionFor('<textarea></te|', {
+			items: [{ label: '/textarea', resultText: '<textarea></textarea>' }]
+		});
+		testCompletionFor('<div><textarea></te|</textarea></div>', {
+			items: [{ label: '/div', notAvailable: true }]
+		});
+		testCompletionFor('<textarea>&am|', {
+			items: [{ label: '&amp;', resultText: '<textarea>&amp;' }]
+		});
+	});
+
 	test('Character entities', function (): any {
 		testCompletionFor('<div>&|', {
 			items: [

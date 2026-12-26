@@ -192,6 +192,30 @@ suite('HTML Scanner', () => {
 		]);
 	});
 
+	test('Textarea content continues until the matching end tag', () => {
+		assertTokens([{
+			input: '<textarea><b>',
+			tokens: [
+				{ offset: 0, type: TokenType.StartTagOpen },
+				{ offset: 1, type: TokenType.StartTag, content: 'textarea' },
+				{ offset: 9, type: TokenType.StartTagClose },
+				{ offset: 10, type: TokenType.Content }
+			]
+		}, {
+			input: '</textareaX></textarea\u00a0></TEXTAREA\n><p>',
+			tokens: [
+				{ offset: 0, type: TokenType.Content },
+				{ offset: 24, type: TokenType.EndTagOpen },
+				{ offset: 26, type: TokenType.EndTag, content: 'TEXTAREA' },
+				{ offset: 34, type: TokenType.Whitespace },
+				{ offset: 35, type: TokenType.EndTagClose },
+				{ offset: 36, type: TokenType.StartTagOpen },
+				{ offset: 37, type: TokenType.StartTag, content: 'p' },
+				{ offset: 38, type: TokenType.StartTagClose }
+			]
+		}]);
+	});
+
 	test('Embedded Content #1', () => {
 		assertTokens([{
 			input: '<script type="text/javascript">var i= 10;</script>',

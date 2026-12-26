@@ -74,7 +74,8 @@ export class HTMLCompletion {
 			return result;
 		}
 
-		const scanner = createScanner(text, node.start);
+		const textareaEndTag = getTextareaEndTagStart(text, node, offset);
+		const scanner = createScanner(text, textareaEndTag ?? node.start);
 		let currentTag: string = '';
 		let currentAttributeName: string;
 		let voidElements: string[] | undefined;
@@ -414,6 +415,9 @@ export class HTMLCompletion {
 			switch (token) {
 				case TokenType.StartTagOpen:
 					if (scanner.getTokenEnd() === offset) {
+						if (textareaEndTag !== undefined) {
+							return collectCloseTagSuggestions(offset, false);
+						}
 						const endPos = scanNextForEndPos(TokenType.StartTag);
 						if (position.line === 0) {
 							suggestDoctype(offset, endPos);
@@ -573,7 +577,8 @@ export class HTMLCompletion {
 				node = node.parent;
 			}
 			if (node && node.tag) {
-				const scanner = createScanner(document.getText(), node.start);
+				const text = document.getText();
+				const scanner = createScanner(text, getTextareaEndTagStart(text, node, offset) ?? node.start);
 				let token = scanner.scan();
 				while (token !== TokenType.EOS && scanner.getTokenEnd() <= offset) {
 					if (token === TokenType.EndTagOpen && scanner.getTokenEnd() === offset) {
@@ -619,6 +624,22 @@ export class HTMLCompletion {
 	}
 }
 
+
+function getTextareaEndTagStart(text: string, node: Node, offset: number): number | undefined {
+	// A partial end tag is still textarea text to the parser. Let completions
+	// scan just that prefix, without interpreting other literal tags as markup.
+	if (node.tag?.toLowerCase() === 'textarea' && node.startTagEnd !== undefined &&
+		offset > node.startTagEnd && (node.endTagStart !== undefined ? offset < node.endTagStart : offset <= node.end)) {
+		const endTag = '</textarea';
+		const start = Math.max(node.startTagEnd, offset - endTag.length);
+		const beforeCursor = text.substring(start, offset);
+		const opening = beforeCursor.lastIndexOf('<');
+		if (opening !== -1 && endTag.startsWith(beforeCursor.substring(opening).toLowerCase())) {
+			return start + opening;
+		}
+	}
+	return undefined;
+}
 
 function isQuote(s: string): boolean {
 	return /^["']*$/.test(s);

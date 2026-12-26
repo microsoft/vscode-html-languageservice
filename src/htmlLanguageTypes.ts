@@ -122,7 +122,8 @@ export enum ScannerState {
 	WithinScriptContent,
 	WithinStyleContent,
 	AfterAttributeName,
-	BeforeAttributeValue
+	BeforeAttributeValue,
+	WithinTextareaContent
 }
 
 export interface Scanner {
