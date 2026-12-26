@@ -84,6 +84,19 @@ suite('HTML Rename', () => {
     testRename('<div><|h1></h1></div>', 'h2', '<div><h2></h2></div>');
   });
 
+  test('Rename the wrapper without changing textarea text', () => {
+    testRename('<d|iv><textarea></div></textarea></div><p>after</p>', 'section',
+      '<section><textarea></div></textarea></section><p>after</p>');
+    testRename('<div><TEXTAREA rows="2"></textarea-extra></div></TextArea ></d|iv>', 'section',
+      '<section><TEXTAREA rows="2"></textarea-extra></div></TextArea ></section>');
+  });
+
+  test('Tags in textarea text cannot be renamed', () => {
+    testNoRename('<textarea><b|r></textarea>', 'hr');
+    testNoRename('<div><textarea></di|v></textarea></div>', 'section');
+    testNoRename('<textarea>example <b|old>', 'em');
+  });
+
   test('Rename unmatched tag', () => {
     testRename('<div><|h1></div>', 'h2', '<div><h2></div>');
     testRename('<|div><h1></h1></div>', 'span', '<span><h1></h1></span>');

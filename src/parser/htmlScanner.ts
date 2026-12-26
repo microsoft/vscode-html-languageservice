@@ -315,6 +315,8 @@ export function createScanner(input: string, initialOffset = 0, initialState: Sc
 						}
 					} else if (lastTag === 'style') {
 						state = ScannerState.WithinStyleContent;
+					} else if (lastTag === 'textarea') {
+						state = ScannerState.WithinTextareaContent;
 					} else {
 						state = ScannerState.WithinContent;
 					}
@@ -405,6 +407,15 @@ export function createScanner(input: string, initialOffset = 0, initialState: Sc
 					return finishToken(offset, TokenType.Script);
 				}
 				return internalScan(); // no advance yet - jump to content
+			case ScannerState.WithinTextareaContent:
+				// In RCDATA, only the matching end tag with an HTML tag-name delimiter ends the text.
+				if (stream.advanceUntilRegExp(/<\/textarea(?=[\t\n\f\r />])/i)) {
+					state = ScannerState.WithinContent;
+				}
+				if (offset < stream.pos()) {
+					return finishToken(offset, TokenType.Content);
+				}
+				return internalScan(); // empty textarea, scan the end tag
 			case ScannerState.WithinStyleContent:
 				stream.advanceUntilRegExp(/<\/style/i);
 				state = ScannerState.WithinContent;
