@@ -145,7 +145,7 @@ function stripQuotes(fullValue: string) {
 }
 
 function isCompletablePath(value: string) {
-	if (startsWith(value, 'http') || startsWith(value, 'https') || startsWith(value, '//')) {
+	if (/^https?:/i.test(value) || startsWith(value, '//')) {
 		return false;
 	}
 	return true;
