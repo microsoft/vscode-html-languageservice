@@ -99,4 +99,83 @@ suite('HTML Link Detection', () => {
 		testLinkDetection('<body><h1 id="title"></h1><a href="#body"</a></body>', [{ offset: 35, length: 5, target: 'file:///test/data/abc/test.html' }]);
 	});
 
+	for (const documentUri of ['file:///test/data/abc/test.html', 'https://example.com/abc/test.html']) {
+		for (const base of ['test.html', 'test.html#old', documentUri]) {
+			for (const id of ['caf\u00e9', 'caf%C3%A9']) {
+				test(`Original fragment identifies literal ID with URL resolver: ${documentUri}, ${base}, ${id}`, () => {
+					const href = `#${id}`;
+					const value = `<base href="${base}"><h1 id="caf\u00e9"></h1><p id="caf%C3%A9"></p><a href="${href}">link</a>`;
+					const document = TextDocument.create(documentUri, 'html', 0, value);
+					const links = htmlLanguageService.getLanguageService().findDocumentLinks(document, {
+						resolveReference: (ref, base) => new URL(ref, base).href
+					});
+					assert.deepEqual(links, [{
+						range: { start: document.positionAt(value.indexOf(href)), end: document.positionAt(value.indexOf(href) + href.length) },
+						target: `${documentUri}#1,${value.indexOf(`"${id}"`) + 1}`
+					}]);
+				});
+			}
+		}
+		for (const base of ['https://other.example/docs/', 'other.html']) {
+			test(`URL resolver retains external fragment resolution: ${documentUri}, ${base}`, () => {
+				const value = `<base href="${base}"><h1 id="caf\u00e9"></h1><p id="caf%C3%A9"></p><a href="#caf\u00e9">link</a>`;
+				const document = TextDocument.create(documentUri, 'html', 0, value);
+				const links = htmlLanguageService.getLanguageService().findDocumentLinks(document, {
+					resolveReference: (ref, base) => new URL(ref, base).href
+				});
+				const resolved = new URL('#caf\u00e9', new URL(base, documentUri)).href;
+				assert.equal(links[0].target, resolved.startsWith('file:') ? resolved.split('#')[0] : resolved);
+			});
+		}
+	}
+
+	for (const href of ['#caf\u00e9', '  #caf\u00e9']) {
+		test(`Original fragment survives same-file query cleanup: ${href}`, () => {
+			const documentUri = 'file:///test/data/abc/test.html';
+			const value = `<base href="test.html?view=full"><h1 id="caf\u00e9"></h1><p id="caf%C3%A9"></p><a href="${href}">link</a>`;
+			const document = TextDocument.create(documentUri, 'html', 0, value);
+			const links = htmlLanguageService.getLanguageService().findDocumentLinks(document, {
+				resolveReference: (ref, base) => new URL(ref, base).href
+			});
+			assert.equal(links[0].target, `${documentUri}#1,${value.indexOf('"caf\u00e9"') + 1}`);
+		});
+	}
+
+	for (const base of ['https://example.com/docs/', 'https://example.com/docs/page.html?view=full#old']) {
+		for (const withLocalId of [false, true]) {
+			test(`Fragment uses external base ${base}, local ID: ${withLocalId}`, () => {
+				const href = '#title';
+				const value = `<base href="${base}">${withLocalId ? '<h1 id="title"></h1>' : ''}<a href="${href}">link</a>`;
+				testLinkDetection(value, [{ offset: value.indexOf(href), length: href.length, target: new URL(href, base).href }]);
+			});
+		}
+	}
+
+	for (const base of ['docs/', 'other.html']) {
+		test(`Fragment uses relative file base ${base}`, () => {
+			const href = '#title';
+			const value = `<base href="${base}"><h1 id="title"></h1><a href="${href}">link</a>`;
+			testLinkDetection(value, [{ offset: value.indexOf(href), length: href.length, target: `file:///test/data/abc/${base}` }]);
+		});
+	}
+
+	for (const base of ['test.html', 'test.html#old', 'file:///test/data/abc/test.html']) {
+		for (const withLocalId of [false, true]) {
+			test(`Fragment keeps local navigation with same-document base ${base}, local ID: ${withLocalId}`, () => {
+				const href = '#title';
+				const value = `<base href="${base}">${withLocalId ? '<h1 id="title"></h1>' : ''}<a href="${href}">link</a>`;
+				const target = 'file:///test/data/abc/test.html' + (withLocalId ? `#1,${value.indexOf('"title"') + 1}` : '');
+				testLinkDetection(value, [{ offset: value.indexOf(href), length: href.length, target }]);
+			});
+		}
+	}
+
+	for (const baseTag of ['', '<base href="">', '<base target="_blank">']) {
+		test(`Fragment keeps local navigation without a base href: ${baseTag}`, () => {
+			const href = '#title';
+			const value = `${baseTag}<h1 id="title"></h1><a href="${href}">link</a>`;
+			testLinkDetection(value, [{ offset: value.indexOf(href), length: href.length, target: `file:///test/data/abc/test.html#1,${value.indexOf('"title"') + 1}` }]);
+		});
+	}
+
 });

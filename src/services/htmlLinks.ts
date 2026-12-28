@@ -44,7 +44,7 @@ function getWorkspaceUrl(documentUri: string, tokenContent: string, documentCont
 		}
 		return undefined;
 	}
-	if (/^\#/i.test(tokenContent)) {
+	if (!base && /^\#/i.test(tokenContent)) {
 		return documentUri + tokenContent;
 	}
 	if (/^\/\//i.test(tokenContent)) {
@@ -71,7 +71,11 @@ function createLink(document: TextDocument, documentContext: DocumentContext, at
 	if (!workspaceUrl) {
 		return undefined;
 	}
-	const target = validateAndCleanURI(workspaceUrl, document);
+	let target = validateAndCleanURI(workspaceUrl, document);
+	if (target?.startsWith(document.uri + '#') && /^\s*#/.test(tokenContent)) {
+		// A resolver may encode the fragment, but local IDs are matched literally.
+		target = document.uri + tokenContent.trimStart();
+	}
 
 	return {
 		range: Range.create(document.positionAt(startOffset), document.positionAt(endOffset)),
