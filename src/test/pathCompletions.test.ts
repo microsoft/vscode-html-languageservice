@@ -8,7 +8,7 @@ import * as path from 'path';
 import { fileURLToPath } from 'node:url';
 import { URI } from 'vscode-uri';
 import { getDocumentContext } from './testUtil/documentContext.js';
-import { CompletionItemKind, TextDocument, getLanguageService } from '../htmlLanguageService.js';
+import { CompletionItemKind, FileSystemProvider, FileType, TextDocument, getLanguageService } from '../htmlLanguageService.js';
 import { getFsProvider } from './testUtil/fsProvider.js';
 import { assertCompletion } from './completionUtil.js';
 export interface ItemDescription {
@@ -24,7 +24,7 @@ const testUri = 'test://test/test.html';
 const testWorkspaceFolderUri = 'test://test';
 
 
-async function testCompletion2For(value: string, expected: { count?: number, items?: ItemDescription[] }, uri = testUri, workspaceFolderUri = testWorkspaceFolderUri) {
+async function testCompletion2For(value: string, expected: { count?: number, items?: ItemDescription[] }, uri = testUri, workspaceFolderUri = testWorkspaceFolderUri, fileSystemProvider = getFsProvider()) {
 	let offset = value.indexOf('|');
 	value = value.substr(0, offset) + value.substr(offset + 1);
 
@@ -32,7 +32,7 @@ async function testCompletion2For(value: string, expected: { count?: number, ite
 	let document = TextDocument.create(uri, 'html', 0, value);
 	let position = document.positionAt(offset);
 
-	const ls = getLanguageService({ fileSystemProvider: getFsProvider() });
+	const ls = getLanguageService({ fileSystemProvider });
 
 	const context = getDocumentContext(workspaceFolderUri);
 
@@ -82,15 +82,44 @@ suite('HTML Path Completion', () => {
 		}, indexHtmlUri);
 	});
 
-	test('No completion for remote paths', async () => {
-		await testCompletion2For('<script src="http:">', { items: [] });
-		await testCompletion2For('<script src="http:/|">', { items: [] });
-		await testCompletion2For('<script src="http://|">', { items: [] });
-		await testCompletion2For('<script src="https:|">', { items: [] });
-		await testCompletion2For('<script src="https:/|">', { items: [] });
-		await testCompletion2For('<script src="https://|">', { items: [] });
-		await testCompletion2For('<script src="//|">', { items: [] });
-	});
+	for (const [directory, file, input, resultText] of [
+		['http-assets', 'logo.png', '<img src="http-assets/lo|go.tmp" alt="Logo">', '<img src="http-assets/logo.png" alt="Logo">'],
+		['https-assets', 'theme.css', "<link rel='stylesheet' href='https-assets/|'>", "<link rel='stylesheet' href='https-assets/theme.css'>"],
+		['httpClient', 'index.js', '<script src="httpClient/|"></script>', '<script src="httpClient/index.js"></script>'],
+		['images', 'logo.png', '<img src="images/|">', '<img src="images/logo.png">'],
+	]) {
+		test(`Completes local paths in ${directory}/`, async () => {
+			const directories: string[] = [];
+			const fileSystemProvider: FileSystemProvider = {
+				...getFsProvider(),
+				async readDirectory(uri) {
+					directories.push(uri);
+					return [[file, FileType.File]];
+				}
+			};
+			await testCompletion2For(input, {
+				items: [{ label: file, kind: CompletionItemKind.File, resultText }]
+			}, testUri, testWorkspaceFolderUri, fileSystemProvider);
+			assert.deepStrictEqual(directories, [`${testWorkspaceFolderUri}/${directory}/`]);
+		});
+	}
+
+	for (const remotePath of ['http:', 'http:/', 'http://example.invalid/', 'https:', 'https:/', 'https://example.invalid/', 'HTTP://example.invalid/', 'hTtPs://example.invalid/', '//example.invalid/']) {
+		test(`No local path completion for ${remotePath}`, async () => {
+			const directories: string[] = [];
+			const fileSystemProvider: FileSystemProvider = {
+				...getFsProvider(),
+				async readDirectory(uri) {
+					directories.push(uri);
+					return [['local.js', FileType.File]];
+				}
+			};
+			await testCompletion2For(`<script src="${remotePath}|">`, {
+				items: [{ label: 'local.js', notAvailable: true }]
+			}, testUri, testWorkspaceFolderUri, fileSystemProvider);
+			assert.deepStrictEqual(directories, []);
+		});
+	}
 
 	test('Relative Path', async () => {
 		await testCompletion2For('<script src="../|">', {
