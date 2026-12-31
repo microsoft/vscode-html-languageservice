@@ -8,7 +8,7 @@ import * as assert from 'node:assert';
 
 suite('HTML Formatter', () => {
 
-	function format(unformatted: string, expected: string, insertSpaces = true) {
+	function format(unformatted: string, expected: string, insertSpaces = true, options?: HTMLFormatConfiguration) {
 		let range: Range | undefined = void 0;
 		const uri = 'test://test.html';
 
@@ -24,9 +24,10 @@ suite('HTML Formatter', () => {
 		}
 
 		var document = TextDocument.create(uri, 'html', 0, unformatted);
-		const edits = getLanguageService().format(document, range, { tabSize: 2, insertSpaces: insertSpaces, unformatted: '' });
+		const edits = getLanguageService().format(document, range, { tabSize: 2, insertSpaces: insertSpaces, unformatted: '', ...options });
 		const formatted = TextDocument.applyEdits(document, edits);
 		assert.equal(formatted, expected);
+		return edits;
 	}
 
 	test('full document', () => {
@@ -456,6 +457,67 @@ suite('HTML Formatter', () => {
 		].join('\n');
 
 		format(content, expected);
+	});
+
+	test('issue #29 - range format with contentUnformatted preserves indentation', () => {
+		const issue29 = '\n|    <pre>\n        stuff\n    </pre>|';
+		const issue29Expected = '\n    <pre>\n        stuff\n    </pre>';
+		assert.strictEqual(format(issue29, issue29Expected, true, { tabSize: 4 }).length, 0);
+		assert.strictEqual(format(issue29, issue29Expected, true, { tabSize: 2 }).length, 0);
+		const tabbed = '<div>\n|\t<pre>\n\t\tstuff\n\t</pre>|\n</div>';
+		assert.strictEqual(format(tabbed, tabbed.replace(/\|/g, ''), false, { tabSize: 4 }).length, 0);
+		const midLine = '<div>\n  <div></div>|<pre>\n    stuff\n  </pre>|\n</div>';
+		assert.strictEqual(format(midLine, midLine.replace(/\|/g, '')).length, 0);
+	});
+
+	test('range format with nested HTML and contentUnformatted tags', () => {
+		const mixed = [
+			'<section>',
+			'  |<div   class = "box">',
+			'    <p  id = "p1">hi</p>',
+			'    <pre   class = "code">\n      line 1\n\n        line 2\n    </pre>',
+			'    <textarea>\n      keep me\n    </textarea>',
+			'  </div>|',
+			'</section>'
+		].join('\n');
+		const mixedExpected = [
+			'<section>',
+			'  <div class="box">',
+			'    <p id="p1">hi</p>',
+			'    <pre class="code">\n      line 1\n\n        line 2\n    </pre>',
+			'    <textarea>\n      keep me\n    </textarea>',
+			'  </div>',
+			'</section>'
+		].join('\n');
+		format(mixed, mixedExpected);
+		const custom = '<div>\n  |<code   class = "js">\nconst x = 1;\n  const y = 2;\n  </code>|\n</div>';
+		const customExpected = '<div>\n  <code class="js">\nconst x = 1;\n  const y = 2;\n  </code>\n</div>';
+		format(custom, customExpected, true, { contentUnformatted: 'code' });
+	});
+
+	test('range format preserves indented ignore blocks and empty selections', () => {
+		const ignore = [
+			'<div>',
+			'  <!-- beautify ignore:start -->',
+			'  |<div   class = "x">\n    <p>text</p>\n  </div>|',
+			'  <!-- beautify ignore:end -->',
+			'</div>'
+		].join('\n');
+		assert.strictEqual(format(ignore, ignore.replace(/\|/g, '')).length, 0);
+		assert.strictEqual(format('<div>\n  ||<p  class="a">hi</p>\n</div>', '<div>\n  <p  class="a">hi</p>\n</div>').length, 0);
+		assert.strictEqual(format('<div>\n||  <p>hi</p>\n</div>', '<div>\n  <p>hi</p>\n</div>').length, 0);
+	});
+
+	test('range format with indented style respects indentScripts', () => {
+		const input = '<div>\n  |<style>\n    h1, h2 { color: red; }\n  </style>|\n</div>';
+		const cases: ['normal' | 'keep' | 'separate', string][] = [
+			['normal', '    h1,\n    h2 {\n      color: red;\n    }'],
+			['keep', '  h1,\n  h2 {\n    color: red;\n  }'],
+			['separate', 'h1,\nh2 {\n  color: red;\n}'],
+		];
+		for (const [indentScripts, body] of cases) {
+			format(input, `<div>\n  <style>\n${body}\n  </style>\n</div>`, true, { indentScripts });
+		}
 	});
 
 });
