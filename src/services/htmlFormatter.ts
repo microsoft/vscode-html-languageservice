@@ -10,6 +10,7 @@ import { repeat } from '../utils/strings.js';
 export function format(document: TextDocument, range: Range | undefined, options: HTMLFormatConfiguration): TextEdit[] {
 	let value = document.getText();
 	let includesEnd = true;
+	let endsAtLineEnd = true;
 	let initialIndentLevel = 0;
 	const tabSize = options.tabSize || 4;
 	if (range) {
@@ -62,6 +63,7 @@ export function format(document: TextDocument, range: Range | undefined, options
 		}
 
 		includesEnd = endOffset === value.length;
+		endsAtLineEnd = includesEnd || isEOL(value, endOffset);
 		value = value.substring(startOffset, endOffset);
 
 		if (startOffset !== 0) {
@@ -93,12 +95,21 @@ export function format(document: TextDocument, range: Range | undefined, options
 		css: getCSSFormatOption(options),
 	};
 
-	let result = html_beautify(trimLeft(value), htmlOptions);
-	if (initialIndentLevel > 0) {
-		const indent = options.insertSpaces ? repeat(' ', tabSize * initialIndentLevel) : repeat('\t', initialIndentLevel);
-		result = result.split('\n').join('\n' + indent);
-		if (range.start.character === 0) {
-			result = indent + result; // keep the indent
+	const indent = initialIndentLevel > 0
+		? (options.insertSpaces ? repeat(' ', tabSize * initialIndentLevel) : repeat('\t', initialIndentLevel))
+		: '';
+	const trimmedValue = trimLeft(value);
+	let result: string;
+	if (trimmedValue.length > 0) {
+		// Let the formatter indent markup without prefixing every line inside a raw block.
+		result = html_beautify(indent + trimmedValue, htmlOptions);
+		if (initialIndentLevel > 0 && range.start.character > 0 && result.startsWith(indent)) {
+			result = result.slice(indent.length);
+		}
+	} else {
+		result = html_beautify('', htmlOptions);
+		if (initialIndentLevel > 0 && value.length > 0 && range.start.character === 0 && (htmlOptions.indent_empty_lines || !endsAtLineEnd)) {
+			result = indent + result;
 		}
 	}
 	if (result === value) {

@@ -1875,7 +1875,7 @@ Printer.prototype.deindent = function() {
 
 Printer.prototype.get_full_indent = function(level) {
   level = this.indent_level + (level || 0);
-  if (level < 1) {
+  if (level < 0) {
     return '';
   }
 
@@ -2245,7 +2245,7 @@ Beautifier.prototype._print_custom_beatifier_text = function(printer, raw_token,
     if (this._options.indent_scripts === "keep") {
       script_indent_level = 0;
     } else if (this._options.indent_scripts === "separate") {
-      script_indent_level = -printer.indent_level;
+      script_indent_level = -printer.indent_level - 1;
     }
 
     var indentation = printer.get_full_indent(script_indent_level);
