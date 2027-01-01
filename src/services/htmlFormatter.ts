@@ -3,9 +3,9 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { HTMLFormatConfiguration, Range, TextEdit, Position, TextDocument } from '../htmlLanguageTypes';
-import { IBeautifyHTMLOptions, html_beautify } from '../beautify/beautify-html';
-import { repeat } from '../utils/strings';
+import { HTMLFormatConfiguration, Range, TextEdit, Position, TextDocument } from '../htmlLanguageTypes.js';
+import { IBeautifyHTMLOptions, html_beautify } from '../beautify/beautify-html.js';
+import { repeat } from '../utils/strings.js';
 
 export function format(document: TextDocument, range: Range | undefined, options: HTMLFormatConfiguration): TextEdit[] {
 	let value = document.getText();
@@ -14,6 +14,16 @@ export function format(document: TextDocument, range: Range | undefined, options
 	const tabSize = options.tabSize || 4;
 	if (range) {
 		let startOffset = document.offsetAt(range.start);
+		let endOffset = document.offsetAt(range.end);
+
+		// If the range falls within a <!-- beautify ignore:start/end --> block,
+		// expand the range to include the ignore boundaries so js-beautify can
+		// recognise them and skip formatting the ignored content.
+		const ignoreExpanded = expandRangeToIgnoreBlock(value, startOffset, endOffset);
+		if (ignoreExpanded) {
+			startOffset = ignoreExpanded.start;
+			endOffset = ignoreExpanded.end;
+		}
 
 		// include all leading whitespace iff at the beginning of the line
 		let extendedStart = startOffset;
@@ -30,7 +40,6 @@ export function format(document: TextDocument, range: Range | undefined, options
 		}
 
 		// include all following whitespace until the end of the line
-		let endOffset = document.offsetAt(range.end);
 		let extendedEnd = endOffset;
 		while (extendedEnd < value.length && isWhitespace(value, extendedEnd)) {
 			extendedEnd++;
@@ -81,6 +90,7 @@ export function format(document: TextDocument, range: Range | undefined, options
 		indent_scripts: getFormatOption(options, 'indentScripts', 'normal'),
 		templating: getTemplatingFormatOption(options, 'all'),
 		unformatted_content_delimiter: getFormatOption(options, 'unformattedContentDelimiter', ''),
+		css: getCSSFormatOption(options),
 	};
 
 	let result = html_beautify(trimLeft(value), htmlOptions);
@@ -90,6 +100,14 @@ export function format(document: TextDocument, range: Range | undefined, options
 		if (range.start.character === 0) {
 			result = indent + result; // keep the indent
 		}
+	}
+	if (result === value) {
+		return [];
+	}
+	// Clamp the range end to the document end to avoid returning a range that exceeds the document length
+	const documentEnd = document.positionAt(document.getText().length);
+	if (range.end.line > documentEnd.line || (range.end.line === documentEnd.line && range.end.character > documentEnd.character)) {
+		range = Range.create(range.start, documentEnd);
 	}
 	return [{
 		range: range,
@@ -133,6 +151,21 @@ function getTemplatingFormatOption(options: HTMLFormatConfiguration, dflt: strin
 	return value;
 }
 
+function getCSSFormatOption(options: HTMLFormatConfiguration): IBeautifyHTMLOptions['css'] {
+	const css = options.css;
+	if (!css) {
+		return undefined;
+	}
+	return {
+		selector_separator_newline: css.newlineBetweenSelectors,
+		newline_between_rules: css.newlineBetweenRules,
+		space_around_selector_separator: css.spaceAroundSelectorSeparator,
+		brace_style: css.braceStyle,
+		preserve_newlines: css.preserveNewLines,
+		max_preserve_newlines: css.maxPreserveNewLines,
+	};
+}
+
 function computeIndentLevel(content: string, offset: number, options: HTMLFormatConfiguration): number {
 	let i = offset;
 	let nChars = 0;
@@ -157,4 +190,40 @@ function isEOL(text: string, offset: number) {
 
 function isWhitespace(text: string, offset: number) {
 	return ' \t'.indexOf(text.charAt(offset)) !== -1;
+}
+
+const ignoreStartPattern = /<!--\s*beautify\s+ignore:start\s*-->/g;
+const ignoreEndPattern = /<!--\s*beautify\s+ignore:end\s*-->/g;
+
+function expandRangeToIgnoreBlock(text: string, startOffset: number, endOffset: number): { start: number; end: number } | null {
+	// Find all ignore:start markers before (or at) the range start
+	ignoreStartPattern.lastIndex = 0;
+	let lastIgnoreStart: RegExpExecArray | null = null;
+	let match: RegExpExecArray | null;
+	while ((match = ignoreStartPattern.exec(text)) !== null) {
+		if (match.index > startOffset) {
+			break;
+		}
+		lastIgnoreStart = match;
+	}
+
+	if (!lastIgnoreStart) {
+		return null;
+	}
+
+	// Find the matching ignore:end after the ignore:start
+	ignoreEndPattern.lastIndex = lastIgnoreStart.index + lastIgnoreStart[0].length;
+	const ignoreEnd = ignoreEndPattern.exec(text);
+	if (!ignoreEnd) {
+		return null;
+	}
+
+	const blockEnd = ignoreEnd.index + ignoreEnd[0].length;
+
+	// Check that the range falls within this ignore block
+	if (startOffset >= lastIgnoreStart.index && endOffset <= blockEnd) {
+		return { start: lastIgnoreStart.index, end: blockEnd };
+	}
+
+	return null;
 }

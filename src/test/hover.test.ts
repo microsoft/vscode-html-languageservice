@@ -3,15 +3,19 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import { assertHover, assertHover2 } from './hoverUtil';
-import { MarkupContent } from '../htmlLanguageTypes';
+import { suite, test } from 'node:test';
+import { assertHover, assertHover2 } from './hoverUtil.js';
+import { MarkupContent } from '../htmlLanguageTypes.js';
+import { BaselineImages } from '../languageFacts/dataProvider.js';
 
 suite('HTML Hover', () => {
 	test('Single', function (): any {
 		const descriptionAndReference =
 			'The html element represents the root of an HTML document.' +
 			'\n\n' +
-			'[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Element/html)';
+			`![Baseline icon](${BaselineImages.BASELINE_HIGH}) _Widely available across major browsers (Baseline since 2015)_` +
+			'\n\n' +
+			'[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/html)';
 
 		const htmlContent: MarkupContent = {
 			kind: 'markdown',
@@ -49,13 +53,14 @@ suite('HTML Hover', () => {
 
 		const noDescription: MarkupContent = {
 			kind: 'markdown',
-			value: '[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Element/html)'
+			value: '[MDN Reference](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/html)'
 		};
 		assertHover2('<html|></html>', noDescription, 'html', undefined, { documentation: false });
 
 		const noReferences: MarkupContent = {
 			kind: 'markdown',
-			value: 'The html element represents the root of an HTML document.'
+			value: 'The html element represents the root of an HTML document.' +
+					`\n\n![Baseline icon](${BaselineImages.BASELINE_HIGH}) _Widely available across major browsers (Baseline since 2015)_`
 		};
 		assertHover2('<html|></html>', noReferences, 'html', undefined, { references: false });
 	});

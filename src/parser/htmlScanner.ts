@@ -4,7 +4,7 @@
  *--------------------------------------------------------------------------------------------*/
 
 import * as l10n from '@vscode/l10n';
-import { TokenType, ScannerState, Scanner } from '../htmlLanguageTypes';
+import { TokenType, ScannerState, Scanner } from '../htmlLanguageTypes.js';
 
 class MultiLineStream {
 
@@ -139,7 +139,7 @@ class MultiLineStream {
 }
 const _BNG = '!'.charCodeAt(0);
 const _MIN = '-'.charCodeAt(0);
-const _LAN = '<'.charCodeAt(0);
+export const _LAN = '<'.charCodeAt(0);
 const _RAN = '>'.charCodeAt(0);
 const _FSL = '/'.charCodeAt(0);
 const _EQS = '='.charCodeAt(0);
@@ -172,7 +172,7 @@ export function createScanner(input: string, initialOffset = 0, initialState: Sc
 	let lastTypeValue: string | undefined;
 
 	function nextElementName(): string {
-		return stream.advanceIfRegExp(/^[_:\w][_:\w-.\d]*/).toLowerCase();
+		return stream.advanceIfRegExp(/^[_:\w][_:\w.\d-]*/).toLowerCase();
 	}
 
 	function nextAttributeName(): string {
@@ -428,4 +428,27 @@ export function createScanner(input: string, initialOffset = 0, initialState: Sc
 		getScannerState: () => state,
 		getTokenError: () => tokenError
 	};
+}
+
+/**
+ * Converts HTML comment markers (`<!--` and `-->`) in inline script content
+ * to JavaScript block comment markers (`/* ` and ` *​/`), only replacing
+ * matched pairs. Unpaired `-->` (e.g., inside a JS block comment like
+ * `/* --> *​/`) will not be replaced.
+ */
+export function convertScriptContentToJavaScript(content: string): string {
+	const re = /<!--|-->/g;
+	let depth = 0;
+	return content.replace(re, (match) => {
+		if (match === '<!--') {
+			depth++;
+			return '/* ';
+		}
+		// match === '-->'
+		if (depth > 0) {
+			depth--;
+			return ' */';
+		}
+		return match;
+	});
 }

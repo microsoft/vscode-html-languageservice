@@ -47,6 +47,20 @@ export interface HTMLFormatConfiguration {
 	templating?: ('auto' | 'none' | 'angular' | 'django' | 'erb' | 'handlebars' | 'php' | 'smarty')[] | boolean;
 	unformattedContentDelimiter?: string;
 
+	/**
+	 * Options for formatting embedded CSS in style tags.
+	 * These are forwarded to the CSS sub-formatter used by js-beautify.
+	 */
+	css?: EmbeddedCSSFormatConfiguration;
+}
+
+export interface EmbeddedCSSFormatConfiguration {
+	newlineBetweenSelectors?: boolean;
+	newlineBetweenRules?: boolean;
+	spaceAroundSelectorSeparator?: boolean;
+	braceStyle?: 'collapse' | 'expand';
+	preserveNewLines?: boolean;
+	maxPreserveNewLines?: number;
 }
 
 export interface HoverSettings {
@@ -57,6 +71,7 @@ export interface HoverSettings {
 export interface CompletionConfiguration {
 	[provider: string]: boolean | undefined | string;
 	hideAutoCompleteProposals?: boolean;
+	hideEndTagSuggestions?: boolean;
 	attributeDefaultValue?: 'empty' | 'singlequotes' | 'doublequotes';
 }
 
@@ -138,6 +153,7 @@ export interface HtmlAttributeValueContext {
 	attribute: string;
 	value: string;
 	range: Range;
+	attributes?: { [name: string]: string | null };
 }
 
 export interface HtmlContentContext {
@@ -160,7 +176,9 @@ export interface ITagData {
 	description?: string | MarkupContent;
 	attributes: IAttributeData[];
 	references?: IReference[];
-	void?: boolean
+	void?: boolean;
+	browsers?: string[];
+	status?: BaselineStatus;
 }
 
 export interface IAttributeData {
@@ -169,12 +187,16 @@ export interface IAttributeData {
 	valueSet?: string;
 	values?: IValueData[];
 	references?: IReference[];
+	browsers?: string[];
+	status?: BaselineStatus;
 }
 
 export interface IValueData {
 	name: string;
 	description?: string | MarkupContent;
 	references?: IReference[];
+	browsers?: string[];
+	status?: BaselineStatus;
 }
 
 export interface IValueSet {
@@ -188,6 +210,14 @@ export interface HTMLDataV1 {
 	globalAttributes?: IAttributeData[];
 	valueSets?: IValueSet[];
 }
+
+export interface BaselineStatus {
+	baseline: Baseline;
+	baseline_low_date?: string;
+	baseline_high_date?: string;
+}
+
+export type Baseline = false | 'low' | 'high';
 
 export interface IHTMLDataProvider {
 	getId(): string;

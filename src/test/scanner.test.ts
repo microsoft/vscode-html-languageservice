@@ -3,9 +3,10 @@
  *  Licensed under the MIT License. See License.txt in the project root for license information.
  *--------------------------------------------------------------------------------------------*/
 
-import * as assert from 'assert';
-import { createScanner } from '../parser/htmlScanner';
-import { TokenType, ScannerState } from '../htmlLanguageTypes';
+import { suite, test } from 'node:test';
+import * as assert from 'node:assert';
+import { createScanner, convertScriptContentToJavaScript } from '../parser/htmlScanner.js';
+import { TokenType, ScannerState } from '../htmlLanguageTypes.js';
 
 suite('HTML Scanner', () => {
 
@@ -828,6 +829,113 @@ suite('HTML Scanner', () => {
 				{ offset: 14, type: TokenType.StartTagSelfClose }
 			]
 		}]);
+	});
+
+	test('Tag with Hyphenated Name (Vue custom element)', () => {
+		assertTokens([{
+			input: '<s-c-feature>content</s-c-feature>',
+			tokens: [
+				{ offset: 0, type: TokenType.StartTagOpen },
+				{ offset: 1, type: TokenType.StartTag, content: 's-c-feature' },
+				{ offset: 12, type: TokenType.StartTagClose },
+				{ offset: 13, type: TokenType.Content },
+				{ offset: 20, type: TokenType.EndTagOpen },
+				{ offset: 22, type: TokenType.EndTag, content: 's-c-feature' },
+				{ offset: 33, type: TokenType.EndTagClose }
+			]
+		}
+		]);
+	});
+
+	test('Self-closing Tag with Hyphenated Name', () => {
+		assertTokens([{
+			input: '<my-component />',
+			tokens: [
+				{ offset: 0, type: TokenType.StartTagOpen },
+				{ offset: 1, type: TokenType.StartTag, content: 'my-component' },
+				{ offset: 13, type: TokenType.Whitespace },
+				{ offset: 14, type: TokenType.StartTagSelfClose }
+			]
+		}
+		]);
+	});
+
+	test('Tag with Hyphenated Name and Attributes', () => {
+		assertTokens([{
+			input: '<el-button type="primary">',
+			tokens: [
+				{ offset: 0, type: TokenType.StartTagOpen },
+				{ offset: 1, type: TokenType.StartTag, content: 'el-button' },
+				{ offset: 10, type: TokenType.Whitespace },
+				{ offset: 11, type: TokenType.AttributeName },
+				{ offset: 15, type: TokenType.DelimiterAssign },
+				{ offset: 16, type: TokenType.AttributeValue },
+				{ offset: 25, type: TokenType.StartTagClose }
+			]
+		}
+		]);
+	});
+
+});
+
+suite('convertScriptContentToJavaScript', () => {
+
+	test('replaces matched <!-- and --> pairs', () => {
+		assert.strictEqual(
+			convertScriptContentToJavaScript('<!-- var x = 1; -->'),
+			'/*  var x = 1;  */'
+		);
+	});
+
+	test('does not replace unpaired -->', () => {
+		// Issue #151: --> inside a JS block comment should not be replaced
+		assert.strictEqual(
+			convertScriptContentToJavaScript('/* --> a b\n  */'),
+			'/* --> a b\n  */'
+		);
+	});
+
+	test('replaces only paired markers when mixed', () => {
+		assert.strictEqual(
+			convertScriptContentToJavaScript('<!-- code --> /* --> */'),
+			'/*  code  */ /* --> */'
+		);
+	});
+
+	test('handles multiple pairs', () => {
+		assert.strictEqual(
+			convertScriptContentToJavaScript('<!-- a --> <!-- b -->'),
+			'/*  a  */ /*  b  */'
+		);
+	});
+
+	test('handles nested <!-- inside already open comment', () => {
+		// Second <!-- is also replaced since depth tracking allows it
+		assert.strictEqual(
+			convertScriptContentToJavaScript('<!-- <!-- --> -->'),
+			'/*  /*   */  */'
+		);
+	});
+
+	test('handles empty script content', () => {
+		assert.strictEqual(
+			convertScriptContentToJavaScript(''),
+			''
+		);
+	});
+
+	test('handles content with no markers', () => {
+		assert.strictEqual(
+			convertScriptContentToJavaScript('var x = 1;'),
+			'var x = 1;'
+		);
+	});
+
+	test('leaves unpaired <!-- without replacement of -->', () => {
+		assert.strictEqual(
+			convertScriptContentToJavaScript('<!-- var x = 1;'),
+			'/*  var x = 1;'
+		);
 	});
 
 });

@@ -1,5 +1,5 @@
 // copied from js-beautify/js/lib/beautify-css.js
-// version: 1.15.1
+// version: 2.0.3
 /* AUTO-GENERATED. DO NOT MODIFY. */
 /*
 
@@ -64,9 +64,6 @@
 // http://www.w3.org/TR/CSS21/syndata.html#tokenization
 // http://www.w3.org/TR/css3-syntax/
 
-(function() {
-
-/* GENERATED_BUILD_OUTPUT */
 var legacy_beautify_css;
 /******/ (function() { // webpackBootstrap
 /******/ 	"use strict";
@@ -939,10 +936,10 @@ module.exports.InputScanner = InputScanner;
 function Directives(start_block_pattern, end_block_pattern) {
   start_block_pattern = typeof start_block_pattern === 'string' ? start_block_pattern : start_block_pattern.source;
   end_block_pattern = typeof end_block_pattern === 'string' ? end_block_pattern : end_block_pattern.source;
-  this.__directives_block_pattern = new RegExp(start_block_pattern + / beautify( \w+[:]\w+)+ /.source + end_block_pattern, 'g');
-  this.__directive_pattern = / (\w+)[:](\w+)/g;
+  this.__directives_block_pattern = new RegExp(start_block_pattern + /\s*beautify(\s+\w+[:]\w+)+\s*/.source + end_block_pattern, 'g');
+  this.__directive_pattern = /\s+(\w+)[:](\w+)/g;
 
-  this.__directives_end_ignore_pattern = new RegExp(start_block_pattern + /\sbeautify\signore:end\s/.source + end_block_pattern, 'g');
+  this.__directives_end_ignore_pattern = new RegExp(start_block_pattern + /\s*beautify\s+ignore:end\s*/.source + end_block_pattern, 'g');
 }
 
 Directives.prototype.get_directives = function(text) {
@@ -1671,25 +1668,5 @@ module.exports.Options = Options;
 /******/ 	
 /******/ })()
 ;
-var css_beautify = legacy_beautify_css;
-/* Footer */
-if (typeof define === "function" && define.amd) {
-    // Add support for AMD ( https://github.com/amdjs/amdjs-api/wiki/AMD#defineamd-property- )
-    define([], function() {
-        return {
-            css_beautify: css_beautify
-        };
-    });
-} else if (typeof exports !== "undefined") {
-    // Add support for CommonJS. Just put this file somewhere on your require.paths
-    // and you will be able to `var html_beautify = require("beautify").html_beautify`.
-    exports.css_beautify = css_beautify;
-} else if (typeof window !== "undefined") {
-    // If we're running a web page and don't have either of the above, add our one global
-    window.css_beautify = css_beautify;
-} else if (typeof global !== "undefined") {
-    // If we don't even have window, try global.
-    global.css_beautify = css_beautify;
-}
 
-}());
+export var css_beautify = legacy_beautify_css;

@@ -5,11 +5,16 @@
   "title": "VS Code HTML Custom Data format",
   "description": "Format for loading Custom Data in VS Code's HTML support",
   "type": "object",
-  "required": ["version"],
+  "required": [
+    "version"
+  ],
   "definitions": {
     "references": {
       "type": "object",
-      "required": ["name", "url"],
+      "required": [
+        "name",
+        "url"
+      ],
       "properties": {
         "name": {
           "type": "string",
@@ -25,7 +30,10 @@
     },
     "markupDescription": {
       "type": "object",
-      "required": ["kind", "value"],
+      "required": [
+        "kind",
+        "value"
+      ],
       "properties": {
         "kind": {
           "type": "string",
@@ -53,7 +61,9 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "defaultSnippets": [
           {
             "body": {
@@ -74,7 +84,9 @@
               {
                 "type": "string"
               },
-              { "$ref": "#/definitions/markupDescription" }
+              {
+                "$ref": "#/definitions/markupDescription"
+              }
             ]
           },
           "attributes": {
@@ -82,7 +94,9 @@
             "description": "A list of possible attributes for the tag",
             "items": {
               "type": "object",
-              "required": ["name"],
+              "required": [
+                "name"
+              ],
               "defaultSnippets": [
                 {
                   "body": {
@@ -103,7 +117,9 @@
                     {
                       "type": "string"
                     },
-                    { "$ref": "#/definitions/markupDescription" }
+                    {
+                      "$ref": "#/definitions/markupDescription"
+                    }
                   ]
                 },
                 "valueSet": {
@@ -115,7 +131,9 @@
                   "description": "A list of possible values for the attribute",
                   "items": {
                     "type": "object",
-                    "required": ["name"],
+                    "required": [
+                      "name"
+                    ],
                     "defaultSnippets": [
                       {
                         "body": {
@@ -135,7 +153,9 @@
                           {
                             "type": "string"
                           },
-                          { "$ref": "#/definitions/markupDescription" }
+                          {
+                            "$ref": "#/definitions/markupDescription"
+                          }
                         ]
                       },
                       "references": {
@@ -164,6 +184,42 @@
             "items": {
               "$ref": "#/definitions/references"
             }
+          },
+          "browsers": {
+            "type": "array",
+            "description": "Supported browsers",
+            "items": {
+              "type": "string",
+              "pattern": "(E|FFA|FF|SM|S|CA|C|IE|O)([\\d|\\.]+)?",
+              "patternErrorMessage": "Browser item must follow the format of `${browser}${version}`. `browser` is one of:\n- E: Edge\n- FF: Firefox\n- FM: Firefox Android\n- S: Safari\n- SM: Safari on iOS\n- C: Chrome\n- CM: Chrome on Android\n- IE: Internet Explorer\n- O: Opera"
+            }
+          },
+          "baseline": {
+            "type": "object",
+            "description": "Baseline information for the feature",
+            "properties": {
+              "status": {
+                "type": "string",
+                "description": "Baseline status",
+                "enum": [
+                  "high",
+                  "low",
+                  "false"
+                ]
+              },
+              "baseline_low_date": {
+                "type": "string",
+                "description": "Date when the feature became newly supported in all major browsers",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "patternErrorMessage": "Date must be in the format of `YYYY-MM-DD`"
+              },
+              "baseline_high_date": {
+                "type": "string",
+                "description": "Date when the feature became widely supported in all major browsers",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                "patternErrorMessage": "Date must be in the format of `YYYY-MM-DD`"
+              }
+            }
           }
         }
       }
@@ -180,7 +236,9 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "defaultSnippets": [
           {
             "body": {
